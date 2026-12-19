@@ -1,4 +1,6 @@
 
+"use strict";
+
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { hostname } from "node:os";
@@ -157,7 +159,7 @@ function checkLimit(store, ip, max, windowMs) {
 
 logging.set_level(logging.NONE);
 
-// Preserve original Wisp configuration
+// Wisp configuration
 Object.assign(wisp.options, {
   allow_upd_streams: false,
   hostname_blacklist: [/example\.com/],
@@ -288,6 +290,7 @@ guestBtn.addEventListener("click",()=>{
 </body>
 </html>`;
 
+// Fastify server
 const fastify = Fastify({
   logger: false,
 
@@ -305,6 +308,12 @@ const fastify = Fastify({
         res.setHeader(
           "Cross-Origin-Embedder-Policy",
           "require-corp"
+        );
+
+        // YouTube player compatibility
+        res.setHeader(
+          "Referrer-Policy",
+          "strict-origin-when-cross-origin"
         );
 
         handler(req, res);
