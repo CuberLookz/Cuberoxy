@@ -15,52 +15,57 @@
   <style>
     .browser-toolbar {
       display: none;
+      position: sticky;
+      top: 0;
+      z-index: 99999;
+      width: 100%;
       align-items: center;
-      gap: 9px;
-      width: min(900px, 92%);
-      margin: 18px auto;
-      padding: 10px;
-      border: 1px solid #292c36;
-      border-radius: 16px;
-      background: #13151c;
+      gap: 8px;
+      padding: 9px 12px;
+      background: #101116;
+      border-bottom: 1px solid #292c36;
     }
 
-    .browser-toolbar button {
+    body.browsing .browser-toolbar {
+      display: flex;
+    }
+
+    body.browsing .home-screen {
+      display: none !important;
+    }
+
+    .nav-button {
       flex-shrink: 0;
       width: 38px;
       height: 38px;
       border: 1px solid #343744;
       border-radius: 11px;
       background: #1b1e27;
-      color: #f5f5f7;
-      font-size: 19px;
+      color: white;
+      font-size: 20px;
       cursor: pointer;
     }
 
-    .browser-toolbar button:disabled {
+    .nav-button:disabled {
       opacity: .35;
-      cursor: not-allowed;
-    }
-
-    .browser-toolbar button:hover:not(:disabled) {
-      background: #292e3a;
+      cursor: default;
     }
 
     .urlbar {
       display: flex;
       align-items: center;
-      gap: 9px;
       flex: 1;
       min-width: 0;
-      padding: 0 12px;
       height: 40px;
+      padding: 0 12px;
+      gap: 9px;
+      background: #202127;
       border: 1px solid #343744;
-      border-radius: 11px;
-      background: #090a0d;
+      border-radius: 13px;
     }
 
     .urlbar span {
-      color: #8e99ad;
+      color: #aabaff;
     }
 
     .urlbar input {
@@ -69,39 +74,25 @@
       border: 0;
       outline: 0;
       background: transparent;
-      color: #f5f5f7;
+      color: white;
       font-size: 13px;
     }
 
-    #sj-frame {
+    body.browsing #sj-frame {
       display: block;
       width: 100%;
-      height: calc(100vh - 90px);
+      height: calc(100dvh - 59px);
       border: 0;
       background: white;
     }
 
-    body.browsing .home-screen {
-      display: none;
-    }
-
-    body.browsing .browser-toolbar {
-      display: flex;
-      width: 100%;
-      margin: 0;
-      border-radius: 0;
-      border-left: 0;
-      border-right: 0;
-      border-top: 0;
-    }
-
-    @media(max-width:520px) {
+    @media(max-width:420px) {
       .browser-toolbar {
         gap: 5px;
         padding: 7px;
       }
 
-      .browser-toolbar button {
+      .nav-button {
         width: 34px;
         height: 36px;
       }
@@ -122,39 +113,29 @@
 
 <body>
 
-  <!-- Browser navigation toolbar -->
   <nav class="browser-toolbar" id="browser-toolbar">
 
-    <button type="button" id="back-btn" aria-label="Go back" disabled>
-      ←
-    </button>
+    <button class="nav-button" id="back-btn" type="button"
+      aria-label="Back" disabled>←</button>
 
-    <button type="button" id="forward-btn" aria-label="Go forward" disabled>
-      →
-    </button>
+    <button class="nav-button" id="forward-btn" type="button"
+      aria-label="Forward" disabled>→</button>
 
-    <button type="button" id="reload-btn" aria-label="Reload">
-      ↻
-    </button>
+    <button class="nav-button" id="reload-btn" type="button"
+      aria-label="Reload">↻</button>
 
-    <form id="urlbar-form" class="urlbar">
+    <form class="urlbar" id="urlbar-form">
       <span>⌕</span>
-      <input
-        id="sj-urlbar"
-        type="text"
-        placeholder="Search or enter website URL..."
-        autocomplete="off"
-        spellcheck="false"
-      >
+      <input id="sj-urlbar" type="text"
+        placeholder="Search or enter URL..."
+        autocomplete="off" spellcheck="false">
     </form>
 
-    <button type="button" id="home-btn" aria-label="Home">
-      ⌂
-    </button>
+    <button class="nav-button" id="home-btn" type="button"
+      aria-label="Home">⌂</button>
 
   </nav>
 
-  <!-- Original Cuberoxy homepage -->
   <main class="home-screen" id="home-screen">
 
     <header class="topbar">
