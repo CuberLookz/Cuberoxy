@@ -1,64 +1,102 @@
+
 "use strict";
-/**
- * @type {HTMLFormElement}
- */
+
+// Cuberoxy frontend elements
 const form = document.getElementById("sj-form");
-/**
- * @type {HTMLInputElement}
- */
 const address = document.getElementById("sj-address");
-/**
- * @type {HTMLInputElement}
- */
 const searchEngine = document.getElementById("sj-search-engine");
-/**
- * @type {HTMLParagraphElement}
- */
 const error = document.getElementById("sj-error");
-/**
- * @type {HTMLPreElement}
- */
 const errorCode = document.getElementById("sj-error-code");
 
+// Initialize Scramjet
 const { ScramjetController } = $scramjetLoadController();
 
 const scramjet = new ScramjetController({
-	files: {
-		wasm: "/scram/scramjet.wasm.wasm",
-		all: "/scram/scramjet.all.js",
-		sync: "/scram/scramjet.sync.js",
-	},
+  files: {
+    wasm: "/scram/scramjet.wasm.wasm",
+    all: "/scram/scramjet.all.js",
+    sync: "/scram/scramjet.sync.js",
+  },
 });
 
 scramjet.init();
 
-const connection = new BareMux.BareMuxConnection("/baremux/worker.js");
+// Initialize proxy connection
+const connection = new BareMux.BareMuxConnection(
+  "/baremux/worker.js"
+);
 
-form.addEventListener("submit", async (event) => {
-	event.preventDefault();
+let browsingFrame = null;
+let isLoading = false;
 
-	try {
-		await registerSW();
-	} catch (err) {
-		error.textContent = "Failed to register service worker.";
-		errorCode.textContent = err.toString();
-		throw err;
-	}
+// Open a website
+async function openWebsite() {
+  if (isLoading) return;
 
-	const url = search(address.value, searchEngine.value);
+  const input = address.value.trim();
 
-	let wispUrl =
-		(location.protocol === "https:" ? "wss" : "ws") +
-		"://" +
-		location.host +
-		"/wisp/";
-	if ((await connection.getTransport()) !== "/libcurl/index.mjs") {
-		await connection.setTransport("/libcurl/index.mjs", [
-			{ websocket: wispUrl },
-		]);
-	}
-	const frame = scramjet.createFrame();
-	frame.frame.id = "sj-frame";
-	document.body.appendChild(frame.frame);
-	frame.go(url);
+  if (!input) return;
+
+  isLoading = true;
+  errorCode.textContent = "";
+  error.style.display = "none";
+
+  try {
+    await registerSW();
+
+    const url = search(input, searchEngine.value);
+
+    const wispUrl =
+      (location.protocol === "https:" ? "wss" : "ws") +
+      "://" +
+      location.host +
+      "/wisp/";
+
+    if (
+      (await connection.getTransport()) !==
+      "/libcurl/index.mjs"
+    ) {
+      await connection.setTransport(
+        "/libcurl/index.mjs",
+        [{ websocket: wispUrl }]
+      );
+    }
+
+    // Create browsing frame once
+    if (!browsingFrame) {
+      browsingFrame = scramjet.createFrame();
+
+      browsingFrame.frame.id = "sj-frame";
+
+      document.body.appendChild(browsingFrame.frame);
+    }
+
+    // Navigate to destination
+    browsingFrame.go(url);
+
+  } catch (err) {
+    errorCode.textContent =
+      err.message || "Unable to open this website.";
+
+    error.style.display = "block";
+  } finally {
+    isLoading = false;
+  }
+}
+
+// Search form
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  openWebsite();
+});
+
+// Quick access links
+document.querySelectorAll("[data-url]").forEach((link) => {
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+
+    address.value = link.dataset.url;
+
+    openWebsite();
+  });
 });
