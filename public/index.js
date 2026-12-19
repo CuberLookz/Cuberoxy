@@ -9,7 +9,7 @@ const searchEngine = document.getElementById("sj-search-engine");
 const error = document.getElementById("sj-error");
 const errorCode = document.getElementById("sj-error-code");
 
-// Browser toolbar elements
+// Browser toolbar
 const urlbarForm = document.getElementById("urlbar-form");
 const urlbar = document.getElementById("sj-urlbar");
 
@@ -18,7 +18,7 @@ const forwardBtn = document.getElementById("forward-btn");
 const reloadBtn = document.getElementById("reload-btn");
 const homeBtn = document.getElementById("home-btn");
 
-// Initialize Scramjet
+// Initialize Scramjet v1.1.0
 const { ScramjetController } = $scramjetLoadController();
 
 const scramjet = new ScramjetController({
@@ -38,49 +38,74 @@ const connection = new BareMux.BareMuxConnection(
 
 let browsingFrame = null;
 let isLoading = false;
-let currentURL = "";
 
-// Show errors
+// Display error
 function showError(message) {
   errorCode.textContent = message;
   error.style.display = "block";
 }
 
-// Update address bar
-function updateAddressBar(url) {
-  if (!url) return;
+// Update address bar from Scramjet Frame URL
+function updateAddressBar() {
+  if (!browsingFrame) return;
 
   try {
-    const parsed = new URL(url);
+    const currentURL = browsingFrame.url;
 
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-      return;
-    }
+    if (!currentURL) return;
 
-    currentURL = parsed.href;
-    urlbar.value = currentURL;
-    address.value = currentURL;
+    urlbar.value = String(currentURL);
+    address.value = String(currentURL);
 
     backBtn.disabled = false;
     forwardBtn.disabled = false;
 
-  } catch {
-    // Ignore invalid or internal URLs
+  } catch (err) {
+    console.warn("Unable to read current URL:", err);
   }
 }
 
-// Listen for Scramjet URL changes
-function setupURLListener() {
+// Listen for URL changes
+function setupNavigationListener() {
   if (!browsingFrame) return;
 
-  browsingFrame.addEventListener("urlchange", (event) => {
-    const changedURL =
-      event.url ||
-      event.detail?.url ||
-      browsingFrame.url;
-
-    updateAddressBar(changedURL);
+  browsingFrame.addEventListener("urlchange", () => {
+    updateAddressBar();
   });
+}
+
+// Configure proxy transport
+async function setupTransport() {
+  await registerSW();
+
+  const wispUrl =
+    (location.protocol === "https:" ? "wss" : "ws") +
+    "://" +
+    location.host +
+    "/wisp/";
+
+  if (
+    (await connection.getTransport()) !==
+    "/libcurl/index.mjs"
+  ) {
+    await connection.setTransport(
+      "/libcurl/index.mjs",
+      [{ websocket: wispUrl }]
+    );
+  }
+}
+
+// Create browser frame
+function createBrowserFrame() {
+  if (browsingFrame) return;
+
+  browsingFrame = scramjet.createFrame();
+
+  browsingFrame.frame.id = "sj-frame";
+
+  document.body.appendChild(browsingFrame.frame);
+
+  setupNavigationListener();
 }
 
 // Open website
@@ -97,49 +122,25 @@ async function openWebsite(input) {
   const url = search(input, searchEngine.value);
 
   if (!url) {
-    showError("Please enter a valid website or search term.");
+    showError("Invalid website address.");
     return;
   }
 
   isLoading = true;
 
   try {
-    await registerSW();
+    await setupTransport();
 
-    const wispUrl =
-      (location.protocol === "https:" ? "wss" : "ws") +
-      "://" +
-      location.host +
-      "/wisp/";
+    createBrowserFrame();
 
-    if (
-      (await connection.getTransport()) !==
-      "/libcurl/index.mjs"
-    ) {
-      await connection.setTransport(
-        "/libcurl/index.mjs",
-        [{ websocket: wispUrl }]
-      );
-    }
-
-    if (!browsingFrame) {
-      browsingFrame = scramjet.createFrame();
-
-      browsingFrame.frame.id = "sj-frame";
-
-      document.body.appendChild(browsingFrame.frame);
-
-      setupURLListener();
-    }
-
-    // Show browser interface
     document.body.classList.add("browsing");
 
-    // Update URL immediately
-    updateAddressBar(url);
+    urlbar.value = url;
 
-    // Navigate
     browsingFrame.go(url);
+
+    // Initial URL display
+    updateAddressBar();
 
   } catch (err) {
     showError(
@@ -156,52 +157,59 @@ form.addEventListener("submit", (event) => {
   openWebsite(address.value);
 });
 
-// Address bar search
+// Address bar navigation
 urlbarForm.addEventListener("submit", (event) => {
   event.preventDefault();
   openWebsite(urlbar.value);
 });
 
-// Back navigation
+// Back
 backBtn.addEventListener("click", () => {
-  if (browsingFrame) {
-    browsingFrame.back();
-  }
+  if (!browsingFrame) return;
+
+  browsingFrame.back();
+
+  setTimeout(updateAddressBar, 300);
 });
 
-// Forward navigation
+// Forward
 forwardBtn.addEventListener("click", () => {
-  if (browsingFrame) {
-    browsingFrame.forward();
-  }
+  if (!browsingFrame) return;
+
+  browsingFrame.forward();
+
+  setTimeout(updateAddressBar, 300);
 });
 
-// Reload current page
+// Reload
 reloadBtn.addEventListener("click", () => {
-  if (browsingFrame) {
-    browsingFrame.reload();
-  }
+  if (!browsingFrame) return;
+
+  browsingFrame.reload();
 });
 
-// Return home
+// Home
 homeBtn.addEventListener("click", () => {
   if (browsingFrame) {
     browsingFrame.frame.remove();
     browsingFrame = null;
   }
 
-  currentURL = "";
   urlbar.value = "";
+
+  backBtn.disabled = true;
+  forwardBtn.disabled = true;
 
   document.body.classList.remove("browsing");
 });
 
-// Quick access links
+// Quick links
 document.querySelectorAll("[data-url]").forEach((link) => {
   link.addEventListener("click", (event) => {
     event.preventDefault();
 
     address.value = link.dataset.url;
+
     openWebsite(address.value);
   });
 });
