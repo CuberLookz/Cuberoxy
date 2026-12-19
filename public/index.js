@@ -29,25 +29,7 @@ const connection = new BareMux.BareMuxConnection(
 let browsingFrame = null;
 let isLoading = false;
 
-// Detect official YouTube domains
-function isYouTubeURL(value) {
-  try {
-    const url = new URL(value);
-    const host = url.hostname.toLowerCase();
-
-    return (
-      host === "youtube.com" ||
-      host.endsWith(".youtube.com") ||
-      host === "youtu.be" ||
-      host === "youtube-nocookie.com" ||
-      host.endsWith(".youtube-nocookie.com")
-    );
-  } catch {
-    return false;
-  }
-}
-
-// Open website
+// Open all websites through Scramjet
 async function openWebsite() {
   if (isLoading) return;
 
@@ -58,31 +40,16 @@ async function openWebsite() {
   errorCode.textContent = "";
   error.style.display = "none";
 
-  // Resolve URL before choosing the browsing method
+  // Resolve URL or search query
   const url = search(input, searchEngine.value);
 
-  // YouTube: bypass Scramjet and use official website
-  if (isYouTubeURL(url)) {
-    const tab = window.open(url, "_blank");
-
-    if (tab) {
-      try {
-        tab.opener = null;
-      } catch {}
-    } else {
-      // Fallback if browser blocks the new tab
-      window.location.assign(url);
-    }
-
-    return;
-  }
-
-  // Normal websites: use Scramjet
   isLoading = true;
 
   try {
+    // Register service worker
     await registerSW();
 
+    // Configure Wisp connection
     const wispUrl =
       (location.protocol === "https:" ? "wss" : "ws") +
       "://" +
@@ -99,12 +66,14 @@ async function openWebsite() {
       );
     }
 
+    // Create browser frame if it doesn't exist
     if (!browsingFrame) {
       browsingFrame = scramjet.createFrame();
       browsingFrame.frame.id = "sj-frame";
       document.body.appendChild(browsingFrame.frame);
     }
 
+    // Open website inside Cuberoxy
     browsingFrame.go(url);
 
   } catch (err) {
