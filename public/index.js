@@ -21,7 +21,7 @@ const scramjet = new ScramjetController({
 
 scramjet.init();
 
-// Initialize proxy connection
+// Initialize BareMux
 const connection = new BareMux.BareMuxConnection(
   "/baremux/worker.js"
 );
@@ -29,7 +29,25 @@ const connection = new BareMux.BareMuxConnection(
 let browsingFrame = null;
 let isLoading = false;
 
-// Open a website
+// Detect official YouTube domains
+function isYouTubeURL(value) {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+
+    return (
+      host === "youtube.com" ||
+      host.endsWith(".youtube.com") ||
+      host === "youtu.be" ||
+      host === "youtube-nocookie.com" ||
+      host.endsWith(".youtube-nocookie.com")
+    );
+  } catch {
+    return false;
+  }
+}
+
+// Open website
 async function openWebsite() {
   if (isLoading) return;
 
@@ -37,14 +55,33 @@ async function openWebsite() {
 
   if (!input) return;
 
-  isLoading = true;
   errorCode.textContent = "";
   error.style.display = "none";
 
+  // Resolve URL before choosing the browsing method
+  const url = search(input, searchEngine.value);
+
+  // YouTube: bypass Scramjet and use official website
+  if (isYouTubeURL(url)) {
+    const tab = window.open(url, "_blank");
+
+    if (tab) {
+      try {
+        tab.opener = null;
+      } catch {}
+    } else {
+      // Fallback if browser blocks the new tab
+      window.location.assign(url);
+    }
+
+    return;
+  }
+
+  // Normal websites: use Scramjet
+  isLoading = true;
+
   try {
     await registerSW();
-
-    const url = search(input, searchEngine.value);
 
     const wispUrl =
       (location.protocol === "https:" ? "wss" : "ws") +
@@ -62,16 +99,12 @@ async function openWebsite() {
       );
     }
 
-    // Create browsing frame once
     if (!browsingFrame) {
       browsingFrame = scramjet.createFrame();
-
       browsingFrame.frame.id = "sj-frame";
-
       document.body.appendChild(browsingFrame.frame);
     }
 
-    // Navigate to destination
     browsingFrame.go(url);
 
   } catch (err) {
@@ -79,6 +112,7 @@ async function openWebsite() {
       err.message || "Unable to open this website.";
 
     error.style.display = "block";
+
   } finally {
     isLoading = false;
   }
@@ -96,7 +130,6 @@ document.querySelectorAll("[data-url]").forEach((link) => {
     event.preventDefault();
 
     address.value = link.dataset.url;
-
     openWebsite();
   });
 });
