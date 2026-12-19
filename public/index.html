@@ -5,8 +5,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090a0d">
-
-  <!-- YouTube player compatibility -->
   <meta name="referrer" content="strict-origin-when-cross-origin">
 
   <title>Cuberoxy — Browse Freely</title>
@@ -14,11 +12,109 @@
   <link rel="icon" href="sj.png">
   <link rel="stylesheet" href="index.css">
 
-  <!-- Proxy engine -->
+  <style>
+    .browser-toolbar {
+      display: none;
+      align-items: center;
+      gap: 9px;
+      width: min(900px, 92%);
+      margin: 18px auto;
+      padding: 10px;
+      border: 1px solid #292c36;
+      border-radius: 16px;
+      background: #13151c;
+    }
+
+    .browser-toolbar button {
+      flex-shrink: 0;
+      width: 38px;
+      height: 38px;
+      border: 1px solid #343744;
+      border-radius: 11px;
+      background: #1b1e27;
+      color: #f5f5f7;
+      font-size: 19px;
+      cursor: pointer;
+    }
+
+    .browser-toolbar button:disabled {
+      opacity: .35;
+      cursor: not-allowed;
+    }
+
+    .browser-toolbar button:hover:not(:disabled) {
+      background: #292e3a;
+    }
+
+    .urlbar {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex: 1;
+      min-width: 0;
+      padding: 0 12px;
+      height: 40px;
+      border: 1px solid #343744;
+      border-radius: 11px;
+      background: #090a0d;
+    }
+
+    .urlbar span {
+      color: #8e99ad;
+    }
+
+    .urlbar input {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: #f5f5f7;
+      font-size: 13px;
+    }
+
+    #sj-frame {
+      display: block;
+      width: 100%;
+      height: calc(100vh - 90px);
+      border: 0;
+      background: white;
+    }
+
+    body.browsing .home-screen {
+      display: none;
+    }
+
+    body.browsing .browser-toolbar {
+      display: flex;
+      width: 100%;
+      margin: 0;
+      border-radius: 0;
+      border-left: 0;
+      border-right: 0;
+      border-top: 0;
+    }
+
+    @media(max-width:520px) {
+      .browser-toolbar {
+        gap: 5px;
+        padding: 7px;
+      }
+
+      .browser-toolbar button {
+        width: 34px;
+        height: 36px;
+      }
+
+      .urlbar {
+        padding: 0 8px;
+      }
+    }
+  </style>
+
   <script src="/scram/scramjet.all.js"></script>
   <script src="/baremux/index.js"></script>
 
-  <!-- Existing application scripts -->
   <script src="register-sw.js" defer></script>
   <script src="search.js" defer></script>
   <script src="index.js" defer></script>
@@ -26,6 +122,39 @@
 
 <body>
 
+  <!-- Browser navigation toolbar -->
+  <nav class="browser-toolbar" id="browser-toolbar">
+
+    <button type="button" id="back-btn" aria-label="Go back" disabled>
+      ←
+    </button>
+
+    <button type="button" id="forward-btn" aria-label="Go forward" disabled>
+      →
+    </button>
+
+    <button type="button" id="reload-btn" aria-label="Reload">
+      ↻
+    </button>
+
+    <form id="urlbar-form" class="urlbar">
+      <span>⌕</span>
+      <input
+        id="sj-urlbar"
+        type="text"
+        placeholder="Search or enter website URL..."
+        autocomplete="off"
+        spellcheck="false"
+      >
+    </form>
+
+    <button type="button" id="home-btn" aria-label="Home">
+      ⌂
+    </button>
+
+  </nav>
+
+  <!-- Original Cuberoxy homepage -->
   <main class="home-screen" id="home-screen">
 
     <header class="topbar">
