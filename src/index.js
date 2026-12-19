@@ -305,11 +305,6 @@ const fastify = Fastify({
           "same-origin"
         );
 
-        res.setHeader(
-          "Cross-Origin-Embedder-Policy",
-          "require-corp"
-        );
-
         // YouTube player compatibility
         res.setHeader(
           "Referrer-Policy",
