@@ -1,20 +1,24 @@
-FROM node:18-alpine
+
+FROM node:20-alpine
 
 ENV NODE_ENV=production
-ARG NPM_BUILD="npm install --omit=dev"
-EXPOSE 8080/tcp
-
-LABEL maintainer="Mercury Workshop"
-LABEL summary="Scramjet Demo Image"
-LABEL description="Example application of Scramjet"
 
 WORKDIR /app
 
-COPY ["package.json", "package-lock.json", "./"]
-RUN apk add --upgrade --no-cache python3 make g++
-RUN $NPM_BUILD
+# Enable the project's package manager
+RUN corepack enable && corepack prepare pnpm@10.18.3 --activate
 
+# Copy dependency manifests
+COPY package.json pnpm-lock.yaml ./
+
+# Install production dependencies
+RUN pnpm install --prod --frozen-lockfile
+
+# Copy application source
 COPY . .
 
-ENTRYPOINT [ "node" ]
-CMD ["src/index.js"]
+# Backend port
+EXPOSE 8080
+
+# Start Cuberoxy
+CMD ["pnpm", "start"]
